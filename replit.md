@@ -12,10 +12,14 @@ Preferred communication style: Simple, everyday language.
 
 ### Application Structure
 
-**Single-Module Design**
-- The application uses a class-based architecture (`YouTubeVideoSummarizer`) contained in a single `main.py` file
-- This monolithic approach keeps all functionality centralized and easy to understand for a small-scale utility application
-- Rationale: For a focused tool with limited scope, this simplifies deployment and maintenance
+**Modular Package Design**
+- The application uses a structured package architecture organized in `src/youtube_summarizer/`
+- Main components:
+  - `summarizer.py`: Core `YouTubeVideoSummarizer` class
+  - `utils.py`: Helper functions (video ID extraction)
+  - `__init__.py`: Package initialization and exports
+- Entry point: `main.py` in the root directory
+- Rationale: Organized structure allows for easy testing, maintenance, and future expansion
 
 ### Core Components
 
