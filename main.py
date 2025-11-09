@@ -3,17 +3,17 @@ import os
 import sys
 from pathlib import Path
 from dotenv import load_dotenv
-from openai import OpenAI
+from google import genai
 import yt_dlp
 
 load_dotenv()
 
 class YouTubeVideoSummarizer:
     def __init__(self):
-        api_key = os.getenv('OPENAI_API_KEY')
+        api_key = os.getenv('GEMINI_API_KEY')
         if not api_key:
-            raise ValueError("OPENAI_API_KEY not found in environment variables")
-        self.client = OpenAI(api_key=api_key)
+            raise ValueError("GEMINI_API_KEY not found in environment variables")
+        self.client = genai.Client(api_key=api_key)
         self.audio_dir = Path("audio_files")
         self.audio_dir.mkdir(exist_ok=True)
     
@@ -82,24 +82,43 @@ class YouTubeVideoSummarizer:
     
     def transcribe_audio(self, audio_path):
         """
-        Transcribe audio file to text using OpenAI Whisper API.
+        Transcribe audio file to text using Google Gemini API.
         """
-        print(f"\n📝 Transcribing audio to text...")
+        print(f"\n📝 Transcribing audio to text with Gemini...")
         
+        uploaded_file = None
         try:
-            with open(audio_path, "rb") as audio_file:
-                transcript = self.client.audio.transcriptions.create(
-                    model="whisper-1",
-                    file=audio_file,
-                    response_format="text"
-                )
+            print("   Uploading audio file...")
+            uploaded_file = self.client.files.upload(file=audio_path)
+            
+            print("   Processing transcription...")
+            response = self.client.models.generate_content(
+                model="gemini-2.5-flash",
+                contents=[
+                    uploaded_file,
+                    "Please transcribe this audio file. Provide only the transcribed text without any additional commentary."
+                ]
+            )
+            
+            transcript = response.text if response.text else ""
+            
+            if not transcript:
+                raise ValueError("Gemini returned an empty transcription")
             
             print(f"✓ Transcription completed successfully!")
             print(f"   Transcript length: {len(transcript)} characters")
+            
             return transcript
         
         except Exception as e:
             raise Exception(f"Failed to transcribe audio: {str(e)}")
+        
+        finally:
+            if uploaded_file and uploaded_file.name:
+                try:
+                    self.client.files.delete(name=uploaded_file.name)
+                except Exception:
+                    pass
     
     def process_video(self, url):
         """
